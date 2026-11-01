@@ -153,6 +153,22 @@ function buildSlides(stats: WrappedStats, close: () => void, restart: () => void
     });
   }
 
+  if (stats.photoCount > 0) {
+    slides.push({
+      id: 'photos-total',
+      bg: 'bg-gradient-to-b from-pink-500 to-rose-700',
+      emoji: '📸',
+      node: (
+        <>
+          <Reveal><Kicker>Μοιραστήκαμε συνολικά</Kicker></Reveal>
+          <Reveal d={150}><Huge><CountUp value={stats.photoCount} /></Huge></Reveal>
+          <Reveal d={350}><Title>{pl(stats.photoCount, 'φωτογραφία', 'φωτογραφίες')}</Title></Reveal>
+          <Reveal d={600}><Note>Αναμνήσεις από όλα τα events της χρονιάς!</Note></Reveal>
+        </>
+      ),
+    });
+  }
+
   const busiestMonth = [...stats.eventsByMonth].sort((a, b) => b.count - a.count)[0];
   const quietestMonth = [...stats.eventsByMonth].filter((m) => m.count >= 0).sort((a, b) => a.count - b.count)[0];
   if (busiestMonth && busiestMonth.count > 0) {
@@ -381,7 +397,7 @@ function buildSlides(stats: WrappedStats, close: () => void, restart: () => void
         <div className="grid grid-cols-2 gap-3">
           <Reveal d={150} className="rounded-2xl bg-white/15 p-4"><p className="text-4xl font-black">{stats.eventCount}</p><p className="text-sm font-semibold opacity-80">events</p></Reveal>
           <Reveal d={300} className="rounded-2xl bg-white/15 p-4"><p className="text-4xl font-black">{stats.attendanceCount}</p><p className="text-sm font-semibold opacity-80">παρουσίες</p></Reveal>
-          <Reveal d={450} className="rounded-2xl bg-white/15 p-4"><p className="truncate text-2xl font-black capitalize">{busiestMonth?.count ? busiestMonth.month : '—'}</p><p className="text-sm font-semibold opacity-80">ο μήνας μας</p></Reveal>
+          <Reveal d={450} className="rounded-2xl bg-white/15 p-4"><p className="text-4xl font-black">{stats.photoCount}</p><p className="text-sm font-semibold opacity-80">{pl(stats.photoCount, 'φωτογραφία', 'φωτογραφίες')}</p></Reveal>
           <Reveal d={600} className="rounded-2xl bg-white/15 p-4"><p className="text-2xl font-black [overflow-wrap:anywhere]">{top?.count ? topNames.join(', ') : '—'}</p><p className="text-sm font-semibold opacity-80">ψυχή της παρέας</p></Reveal>
         </div>
         <Reveal d={800}><Title>Τα λέμε στο {year + 1}!</Title></Reveal>

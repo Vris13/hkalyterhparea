@@ -36,6 +36,7 @@ export type WrappedStats = {
   eventCount: number;
   countedEventCount: number;
   attendanceCount: number;
+  photoCount: number;
   eventsByMonth: Array<{ month: string; count: number }>;
   attendanceByMonth: Array<{ month: string; count: number }>;
   mostAttendedPeople: WrappedRankedPerson[];
@@ -179,6 +180,7 @@ export function buildWrappedStats(
       photoCounts.set(photo.event_id, (photoCounts.get(photo.event_id) || 0) + 1);
     }
   });
+  const photoCount = Array.from(photoCounts.values()).reduce((sum, count) => sum + count, 0);
   const photoChampion = Array.from(photoCounts, ([eventId, count]) => {
     const event = eventById.get(eventId);
     return {
@@ -261,6 +263,7 @@ export function buildWrappedStats(
     eventCount: yearEvents.length,
     countedEventCount: countedTotal,
     attendanceCount: yearAttendances.length,
+    photoCount,
     eventsByMonth,
     attendanceByMonth,
     mostAttendedPeople: rankedPeople.length
