@@ -69,7 +69,7 @@ export default function BookClubPage() {
   const [showForm, setShowForm] = useState(false);
   const [editingBookId, setEditingBookId] = useState<string | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
-  const [pdfFiles, setPdfFiles] = useState<File[]>([]);
+  const [bookFiles, setBookFiles] = useState<File[]>([]);
   const [selectedPerson, setSelectedPerson] = useState("");
   const [ratingScore, setRatingScore] = useState("");
   const [ratingComment, setRatingComment] = useState("");
@@ -150,13 +150,23 @@ export default function BookClubPage() {
     return data.secure_url as string;
   };
 
-  const uploadPdfToSupabase = async (file: File, bookId: string) => {
+  const uploadBookFileToSupabase = async (file: File, bookId: string) => {
+    const extension = file.name.split(".").pop()?.toLowerCase();
+    const contentType =
+      extension === "pdf"
+        ? "application/pdf"
+        : extension === "epub"
+          ? "application/epub+zip"
+          : null;
+    if (!contentType)
+      throw new Error("Μπορούν να μεταφορτωθούν μόνο αρχεία PDF ή EPUB.");
+
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     const storagePath = `${bookId}/${crypto.randomUUID()}-${safeName}`;
     const { error } = await supabase.storage
       .from("book-club-files")
       .upload(storagePath, file, {
-        contentType: "application/pdf",
+        contentType,
         upsert: false,
       });
     if (error) throw new Error(`Supabase Storage: ${error.message}`);
@@ -171,7 +181,7 @@ export default function BookClubPage() {
   const resetBookForm = () => {
     setFormData(emptyForm);
     setCoverFile(null);
-    setPdfFiles([]);
+    setBookFiles([]);
     setEditingBookId(null);
     setShowForm(false);
   };
@@ -186,7 +196,7 @@ export default function BookClubPage() {
       details: book.details || "",
     });
     setCoverFile(null);
-    setPdfFiles([]);
+    setBookFiles([]);
     setShowForm(true);
   };
 
@@ -225,9 +235,11 @@ export default function BookClubPage() {
             .select()
             .single();
       if (result.error) throw result.error;
-      if (pdfFiles.length) {
+      if (bookFiles.length) {
         const uploaded = await Promise.all(
-          pdfFiles.map((file) => uploadPdfToSupabase(file, result.data.id)),
+          bookFiles.map((file) =>
+            uploadBookFileToSupabase(file, result.data.id),
+          ),
         );
         const { error } = await supabase
           .from("book_club_files")
@@ -295,7 +307,7 @@ export default function BookClubPage() {
       URL.revokeObjectURL(blobUrl);
     } catch (error) {
       console.error("Error downloading book file:", error);
-      alert("Δεν ήταν δυνατή η λήψη του PDF.");
+      alert("Δεν ήταν δυνατή η λήψη του αρχείου.");
     }
   };
 
@@ -825,13 +837,15 @@ export default function BookClubPage() {
             </label>
             <label className="label-book flex items-center gap-2">
               <FileText className="w-4 h-4" />
-              {editingBookId ? "Πρόσθετα PDF (προαιρετικά)" : "PDF αρχεία"}
+              {editingBookId
+                ? "Πρόσθετα PDF ή EPUB (προαιρετικά)"
+                : "Αρχεία PDF ή EPUB"}
               <input
                 type="file"
-                accept="application/pdf"
+                accept=".pdf,.epub,application/pdf,application/epub+zip"
                 multiple
                 onChange={(event: ChangeEvent<HTMLInputElement>) =>
-                  setPdfFiles(Array.from(event.target.files || []))
+                  setBookFiles(Array.from(event.target.files || []))
                 }
                 className="block text-sm"
               />

@@ -39,7 +39,7 @@ NEXT_PUBLIC_SITE_PASSWORD=your_private_site_password
 
 The existing Supabase database must contain the tables used by the application. The schema for the memories feature is kept separately in [`supabase-memory-schema.sql`](supabase-memory-schema.sql). Run that file once in the Supabase SQL Editor after the base project schema is available.
 
-For the book-club section, create a public Supabase Storage bucket named `book-club-files`.
+For the book-club section, create a public Supabase Storage bucket named `book-club-files`. Book files can be PDFs or EPUBs. If the bucket has MIME-type restrictions, allow `application/pdf` and `application/epub+zip`; no database schema change is needed.
 
 ## Development
 
