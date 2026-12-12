@@ -448,6 +448,115 @@ export default function BookClubPage() {
   };
   const reviewsAreVisible = (bookId: string) => visibleReviews[bookId] === true;
 
+  const renderBookForm = () => (
+    <form
+      onSubmit={handleSaveBook}
+      className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-md space-y-4"
+    >
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">
+          {editingBookId ? "Επεξεργασία βιβλίου" : "Προσθήκη βιβλίου"}
+        </h2>
+        <button type="button" onClick={resetBookForm} aria-label="Κλείσιμο">
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+      <div className="grid md:grid-cols-2 gap-4">
+        <input
+          required
+          placeholder="Τίτλος βιβλίου *"
+          value={formData.title}
+          onChange={(event) =>
+            setFormData({ ...formData, title: event.target.value })
+          }
+          className="input-book"
+        />
+        <input
+          placeholder="Συγγραφέας"
+          value={formData.author}
+          onChange={(event) =>
+            setFormData({ ...formData, author: event.target.value })
+          }
+          className="input-book"
+        />
+        <div>
+          <label className="label-book">Από *</label>
+          <input
+            required
+            type="date"
+            value={formData.start_date}
+            onChange={(event) =>
+              setFormData({ ...formData, start_date: event.target.value })
+            }
+            className="input-book"
+          />
+        </div>
+        <div>
+          <label className="label-book">Έως *</label>
+          <input
+            required
+            type="date"
+            min={formData.start_date}
+            value={formData.end_date}
+            onChange={(event) =>
+              setFormData({ ...formData, end_date: event.target.value })
+            }
+            className="input-book"
+          />
+        </div>
+      </div>
+      <textarea
+        placeholder="Σημειώσεις"
+        rows={3}
+        value={formData.details}
+        onChange={(event) =>
+          setFormData({ ...formData, details: event.target.value })
+        }
+        className="input-book resize-none"
+      />
+      <div className="grid md:grid-cols-2 gap-4">
+        <label className="label-book flex items-center gap-2">
+          <Upload className="w-4 h-4" />
+          {editingBookId ? "Νέο εξώφυλλο (προαιρετικό)" : "Εξώφυλλο"}
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(event: ChangeEvent<HTMLInputElement>) =>
+              setCoverFile(event.target.files?.[0] || null)
+            }
+            className="block text-sm"
+          />
+        </label>
+        <label className="label-book flex items-center gap-2">
+          <FileText className="w-4 h-4" />
+          {editingBookId
+            ? "Πρόσθετα PDF ή EPUB (προαιρετικά)"
+            : "Αρχεία PDF ή EPUB"}
+          <input
+            type="file"
+            accept=".pdf,.epub,application/pdf,application/epub+zip"
+            multiple
+            onChange={(event: ChangeEvent<HTMLInputElement>) =>
+              setBookFiles(Array.from(event.target.files || []))
+            }
+            className="block text-sm"
+          />
+        </label>
+      </div>
+      <button
+        disabled={saving}
+        type="submit"
+        className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white font-bold py-3 rounded-lg"
+      >
+        {saving
+          ? "Αποθήκευση..."
+          : editingBookId
+            ? "Αποθήκευση αλλαγών"
+            : "Δημιουργία βιβλίου"}
+      </button>
+    </form>
+  );
+
   const renderBook = (book: Book) => {
     const bookParticipation = participation.filter(
       (item) => item.book_id === book.id,
@@ -455,18 +564,18 @@ export default function BookClubPage() {
     const bookRatings = ratings.filter((item) => item.book_id === book.id);
     const average = averageFor(book.id);
     return (
-      <details
-        key={book.id}
-        className="bg-white dark:bg-gray-800 rounded-2xl shadow-md group"
-      >
+      <div key={book.id} className="space-y-4">
+        <details className="bg-white dark:bg-gray-800 rounded-2xl shadow-md group">
         <summary className="list-none cursor-pointer p-5 [&::-webkit-details-marker]:hidden">
           <div className="flex flex-col md:flex-row gap-5">
-            <div className="w-full md:w-32 aspect-[3/4] shrink-0 rounded-xl overflow-hidden bg-gradient-to-br from-amber-100 to-orange-200 flex items-center justify-center">
+            <div
+              className={`w-full md:w-32 self-start shrink-0 rounded-xl overflow-hidden bg-gradient-to-br from-amber-100 to-orange-200 flex items-center justify-center ${book.cover_url ? "" : "aspect-[3/4]"}`}
+            >
               {book.cover_url ? (
                 <img
                   src={book.cover_url}
                   alt={`Εξώφυλλο ${book.title}`}
-                  className="w-full h-full object-cover"
+                  className="block w-full h-auto"
                 />
               ) : (
                 <BookOpen className="w-12 h-12 text-orange-500" />
@@ -717,7 +826,9 @@ export default function BookClubPage() {
             )}
           </section>
         </div>
-      </details>
+        </details>
+        {showForm && editingBookId === book.id && renderBookForm()}
+      </div>
     );
   };
 
@@ -756,114 +867,7 @@ export default function BookClubPage() {
           Νέο βιβλίο
         </button>
       </div>
-      {showForm && (
-        <form
-          onSubmit={handleSaveBook}
-          className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-md space-y-4"
-        >
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">
-              {editingBookId ? "Επεξεργασία βιβλίου" : "Προσθήκη βιβλίου"}
-            </h2>
-            <button type="button" onClick={resetBookForm} aria-label="Κλείσιμο">
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-          <div className="grid md:grid-cols-2 gap-4">
-            <input
-              required
-              placeholder="Τίτλος βιβλίου *"
-              value={formData.title}
-              onChange={(event) =>
-                setFormData({ ...formData, title: event.target.value })
-              }
-              className="input-book"
-            />
-            <input
-              placeholder="Συγγραφέας"
-              value={formData.author}
-              onChange={(event) =>
-                setFormData({ ...formData, author: event.target.value })
-              }
-              className="input-book"
-            />
-            <div>
-              <label className="label-book">Από *</label>
-              <input
-                required
-                type="date"
-                value={formData.start_date}
-                onChange={(event) =>
-                  setFormData({ ...formData, start_date: event.target.value })
-                }
-                className="input-book"
-              />
-            </div>
-            <div>
-              <label className="label-book">Έως *</label>
-              <input
-                required
-                type="date"
-                min={formData.start_date}
-                value={formData.end_date}
-                onChange={(event) =>
-                  setFormData({ ...formData, end_date: event.target.value })
-                }
-                className="input-book"
-              />
-            </div>
-          </div>
-          <textarea
-            placeholder="Σημειώσεις"
-            rows={3}
-            value={formData.details}
-            onChange={(event) =>
-              setFormData({ ...formData, details: event.target.value })
-            }
-            className="input-book resize-none"
-          />
-          <div className="grid md:grid-cols-2 gap-4">
-            <label className="label-book flex items-center gap-2">
-              <Upload className="w-4 h-4" />
-              {editingBookId ? "Νέο εξώφυλλο (προαιρετικό)" : "Εξώφυλλο"}
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(event: ChangeEvent<HTMLInputElement>) =>
-                  setCoverFile(event.target.files?.[0] || null)
-                }
-                className="block text-sm"
-              />
-            </label>
-            <label className="label-book flex items-center gap-2">
-              <FileText className="w-4 h-4" />
-              {editingBookId
-                ? "Πρόσθετα PDF ή EPUB (προαιρετικά)"
-                : "Αρχεία PDF ή EPUB"}
-              <input
-                type="file"
-                accept=".pdf,.epub,application/pdf,application/epub+zip"
-                multiple
-                onChange={(event: ChangeEvent<HTMLInputElement>) =>
-                  setBookFiles(Array.from(event.target.files || []))
-                }
-                className="block text-sm"
-              />
-            </label>
-          </div>
-          <button
-            disabled={saving}
-            type="submit"
-            className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white font-bold py-3 rounded-lg"
-          >
-            {saving
-              ? "Αποθήκευση..."
-              : editingBookId
-                ? "Αποθήκευση αλλαγών"
-                : "Δημιουργία βιβλίου"}
-          </button>
-        </form>
-      )}
+      {showForm && !editingBookId && renderBookForm()}
       {activeBooks.length > 0 && (
         <section>
           <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-4 flex items-center gap-2">
