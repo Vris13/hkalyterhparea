@@ -41,3 +41,11 @@ create index if not exists memory_photos_memory_id_idx on memory_photos(memory_i
 alter table if exists book_club_ratings
   alter column score type numeric(4, 2)
   using score::numeric(4, 2);
+
+-- Allow ratings from reviewers who are not in the people table.
+-- Run this once in Supabase if the book_club_ratings table already exists.
+alter table if exists book_club_ratings
+  add column if not exists reviewer_name text;
+
+alter table if exists book_club_ratings
+  alter column person_id drop not null;

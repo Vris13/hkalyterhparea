@@ -46,7 +46,8 @@ interface Participation {
 interface Rating {
   id: string;
   book_id: string;
-  person_id: string;
+  person_id: string | null;
+  reviewer_name?: string | null;
   score: number;
   comment?: string | null;
 }
@@ -71,6 +72,7 @@ export default function BookClubPage() {
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [bookFiles, setBookFiles] = useState<File[]>([]);
   const [selectedPerson, setSelectedPerson] = useState("");
+  const [otherReviewerName, setOtherReviewerName] = useState("");
   const [ratingScore, setRatingScore] = useState("");
   const [ratingComment, setRatingComment] = useState("");
   const [editingRatingId, setEditingRatingId] = useState<string | null>(null);
@@ -359,14 +361,26 @@ export default function BookClubPage() {
       );
       return;
     }
+    const isOtherReviewer = selectedPerson === "other";
+    const reviewerName = otherReviewerName.trim();
     if (!selectedPerson) {
       alert("Επέλεξε άτομο");
+      return;
+    }
+    if (isOtherReviewer && !reviewerName) {
+      alert("Γράψε το όνομα του ατόμου");
       return;
     }
     const existing = editingRatingId
       ? ratings.find((item) => item.id === editingRatingId)
       : ratings.find(
-          (item) => item.book_id === bookId && item.person_id === selectedPerson,
+          (item) =>
+            item.book_id === bookId &&
+            (isOtherReviewer
+              ? !item.person_id &&
+                item.reviewer_name?.trim().toLowerCase() ===
+                  reviewerName.toLowerCase()
+              : item.person_id === selectedPerson),
         );
     if (editingRatingId && (!existing || existing.book_id !== bookId)) {
       alert("Δεν βρέθηκε η αξιολόγηση προς επεξεργασία.");
@@ -374,7 +388,8 @@ export default function BookClubPage() {
     }
     const payload = {
       book_id: bookId,
-      person_id: selectedPerson,
+      person_id: isOtherReviewer ? null : selectedPerson,
+      reviewer_name: isOtherReviewer ? reviewerName : null,
       score: Number(normalizedScore),
       comment: ratingComment || null,
     };
@@ -404,6 +419,7 @@ export default function BookClubPage() {
           : [...prev, result.data],
       );
       setSelectedPerson("");
+      setOtherReviewerName("");
       setRatingScore("");
       setRatingComment("");
       setEditingRatingId(null);
@@ -412,7 +428,8 @@ export default function BookClubPage() {
 
   const startEditingRating = (rating: Rating) => {
     setEditingRatingId(rating.id);
-    setSelectedPerson(rating.person_id);
+    setSelectedPerson(rating.person_id || "other");
+    setOtherReviewerName(rating.reviewer_name || "");
     setRatingScore(String(rating.score));
     setRatingComment(rating.comment || "");
   };
@@ -420,6 +437,7 @@ export default function BookClubPage() {
   const cancelEditingRating = () => {
     setEditingRatingId(null);
     setSelectedPerson("");
+    setOtherReviewerName("");
     setRatingScore("");
     setRatingComment("");
   };
@@ -747,8 +765,11 @@ export default function BookClubPage() {
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 font-semibold text-gray-800 dark:text-gray-100">
                           <Star className="w-4 h-4 text-orange-500" />
-                          {people.find((person) => person.id === rating.person_id)
-                            ?.name || "Άγνωστο"}
+                          {rating.reviewer_name ||
+                            people.find(
+                              (person) => person.id === rating.person_id,
+                            )?.name ||
+                            "Άγνωστο"}
                           : {Number(rating.score).toFixed(2)}/10
                         </div>
                         <div className="flex items-center gap-1">
@@ -781,7 +802,10 @@ export default function BookClubPage() {
             <div className="grid grid-cols-1 sm:grid-cols-[1fr_110px] gap-2 mt-4">
               <select
                 value={selectedPerson}
-                onChange={(event) => setSelectedPerson(event.target.value)}
+                onChange={(event) => {
+                  setSelectedPerson(event.target.value);
+                  if (event.target.value !== "other") setOtherReviewerName("");
+                }}
                 className="input-book"
               >
                 <option value="">Επίλεξε άτομο</option>
@@ -790,6 +814,7 @@ export default function BookClubPage() {
                     {person.name}
                   </option>
                 ))}
+                <option value="other">Άλλος</option>
               </select>
               <input
                 type="text"
@@ -800,6 +825,16 @@ export default function BookClubPage() {
                 className="input-book"
               />
             </div>
+            {selectedPerson === "other" && (
+              <input
+                type="text"
+                required
+                placeholder="Όνομα ατόμου"
+                value={otherReviewerName}
+                onChange={(event) => setOtherReviewerName(event.target.value)}
+                className="input-book mt-2"
+              />
+            )}
             <textarea
               value={ratingComment}
               onChange={(event) => setRatingComment(event.target.value)}
